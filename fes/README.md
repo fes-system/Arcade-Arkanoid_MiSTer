@@ -11,10 +11,18 @@ an upstream file is marked `FES:` with its reason.
   under GPL-3.0-or-later. Upstream's VHDL files carry no licence, and
   `dpram_dc` wraps an Altera RAM mode that the Agilex 5 does not have. Both
   ports use one clock, as every instance here does.
+  `dpram_dc_2w`, in the same file, is for a RAM written from both ports: it
+  leaves a read of a word that the other port is writing undefined, as
+  upstream's settings did, so that Quartus Pro can use block RAM.
 - `rtl/sound/YM2149/vol_table.vhd` is written by `fes/gen_vol_table.py` from
   MAME's model of the YM2149 output, under BSD-3-Clause. Upstream's table
   carries no licence. Levels differ from it by 1.3% of full scale on average
   (RMS) and 7.5% at most, so the mix is close but not identical.
+- `rtl/sound/YM2149/ym2149.vhd` loads its registers on the system clock, one
+  clock after upstream does. Upstream clocks them with the bus strobes and
+  loads the envelope asynchronously, neither of which can be timed. A write to
+  the envelope shape register now starts the envelope from the shape written,
+  as the chip does. Upstream starts it from the shape before the write.
 - The "60Hz Adjust" option is gone, with its PLL retuning. It sped the game up
   by 1.4% for screens that need exactly 60 Hz. FES shows the native rate.
   `rtl/jtframe_frac_cen.v` served only that option and is removed.

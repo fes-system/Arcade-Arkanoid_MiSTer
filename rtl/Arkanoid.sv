@@ -223,7 +223,7 @@ eprom_2 IC16
 );
 
 //Z80 work RAM
-dpram_dc #(.widthad_a(11)) IC15
+dpram_dc_2w #(.widthad_a(11)) IC15 //FES: written from both ports
 (
 	.clock_a(clk_48m),
 	.address_a(z80_A[10:0]),
@@ -396,7 +396,7 @@ assign vram_rd = ~z80_n_rd & (z80_A[15:12] == 4'b1110 & ~z80_n_mreq);
 
 //VRAM
 //Upper 8 bits
-dpram_dc #(.widthad_a(11)) IC57
+dpram_dc_2w #(.widthad_a(11)) IC57 //FES: written from both ports
 (
 	.clock_a(clk_48m),
 	.address_a(vram_A),
@@ -411,7 +411,7 @@ dpram_dc #(.widthad_a(11)) IC57
 	.wren_b(hs_write & hs_cs_vram_l)
 );
 //Lower 8 bits
-dpram_dc #(.widthad_a(11)) IC58
+dpram_dc_2w #(.widthad_a(11)) IC58 //FES: written from both ports
 (
 	.clock_a(clk_48m),
 	.address_a(vram_A),
