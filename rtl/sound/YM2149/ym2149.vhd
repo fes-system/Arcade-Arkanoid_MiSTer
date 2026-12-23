@@ -113,6 +113,9 @@ architecture RTL of YM2149 is
   signal busctrl_addr         : std_logic;
   signal busctrl_we           : std_logic;
   signal busctrl_re           : std_logic;
+  signal addr_strobe          : std_logic := '0';
+  signal we_strobe            : std_logic := '0';
+  signal strobe_data          : std_logic_vector(7 downto 0) := (others => '0');
 
   signal reg                  : array_16x8;
   signal env_reset            : std_logic;
@@ -226,46 +229,59 @@ begin
     --end if;
   --end process;
 
-  -- LATCHED, useful when emulating a real chip in circuit. Nasty as gated clock.
-  p_waddr                : process(reset_l, busctrl_addr)
+  -- FES: upstream clocks the registers from the bus strobes. Here CLK samples
+  -- the strobes and the registers still load at the end of a strobe, with the
+  -- data last seen during it.
+  p_strobes              : process
   begin
-    -- looks like registers are latches in real chip, but the address is caught at the end of the address state.
+    wait until rising_edge(CLK);
+    addr_strobe <= busctrl_addr;
+    we_strobe   <= busctrl_we;
+    strobe_data <= I_DA;
+  end process;
+
+  p_waddr                : process(RESET_L, CLK)
+  begin
     if (RESET_L = '0') then
       addr <= (others => '0');
-    elsif falling_edge(busctrl_addr) then -- yuk
-      addr <= I_DA;
+    elsif rising_edge(CLK) then
+      if (addr_strobe = '1') and (busctrl_addr = '0') then
+        addr <= strobe_data;
+      end if;
     end if;
   end process;
 
-  p_wdata                : process(reset_l, busctrl_we, addr)
+  p_wdata                : process(RESET_L, CLK)
   begin
     if (RESET_L = '0') then
       reg <= (others => (others => '0'));
-    elsif falling_edge(busctrl_we) then
+      env_reset <= '0';
+    elsif rising_edge(CLK) then
+      env_reset <= '0';
+      if (we_strobe = '1') and (busctrl_we = '0') then
+        if (addr(3 downto 0) = x"D") then
+          env_reset <= '1';
+        end if;
         case addr(3 downto 0) is
-          when x"0" => reg(0)  <= I_DA;
-          when x"1" => reg(1)  <= I_DA;
-          when x"2" => reg(2)  <= I_DA;
-          when x"3" => reg(3)  <= I_DA;
-          when x"4" => reg(4)  <= I_DA;
-          when x"5" => reg(5)  <= I_DA;
-          when x"6" => reg(6)  <= I_DA;
-          when x"7" => reg(7)  <= I_DA;
-          when x"8" => reg(8)  <= I_DA;
-          when x"9" => reg(9)  <= I_DA;
-          when x"A" => reg(10) <= I_DA;
-          when x"B" => reg(11) <= I_DA;
-          when x"C" => reg(12) <= I_DA;
-          when x"D" => reg(13) <= I_DA;
-          when x"E" => reg(14) <= I_DA;
-          when x"F" => reg(15) <= I_DA;
+          when x"0" => reg(0)  <= strobe_data;
+          when x"1" => reg(1)  <= strobe_data;
+          when x"2" => reg(2)  <= strobe_data;
+          when x"3" => reg(3)  <= strobe_data;
+          when x"4" => reg(4)  <= strobe_data;
+          when x"5" => reg(5)  <= strobe_data;
+          when x"6" => reg(6)  <= strobe_data;
+          when x"7" => reg(7)  <= strobe_data;
+          when x"8" => reg(8)  <= strobe_data;
+          when x"9" => reg(9)  <= strobe_data;
+          when x"A" => reg(10) <= strobe_data;
+          when x"B" => reg(11) <= strobe_data;
+          when x"C" => reg(12) <= strobe_data;
+          when x"D" => reg(13) <= strobe_data;
+          when x"E" => reg(14) <= strobe_data;
+          when x"F" => reg(15) <= strobe_data;
           when others => null;
         end case;
-    end if;
-
-    env_reset <= '0';
-    if (busctrl_we = '1') and (addr(3 downto 0) = x"D") then
-      env_reset <= '1';
+      end if;
     end if;
   end process;
 
@@ -414,7 +430,7 @@ begin
     end if;
   end process;
 
-  p_envelope_shape       : process(env_reset, CLK, reg)
+  p_envelope_shape       : process(CLK)
     variable is_bot    : boolean;
     variable is_bot_p1 : boolean;
     variable is_top_m1 : boolean;
@@ -441,6 +457,9 @@ begin
         -- 1 1 1 0  /\/\
         --
         -- 1 1 1 1  /___
+    -- FES: the load is clocked; upstream loads asynchronously during the strobe,
+    -- with the shape from before the write.
+    if rising_edge(CLK) then
     if (env_reset = '1') then
       -- load initial state
       if (reg(13)(2) = '0') then -- attack
@@ -452,7 +471,7 @@ begin
       end if;
       env_hold <= '0';
 
-    elsif rising_edge(CLK) then
+    else
       is_bot    := (env_vol = "00000");
       is_bot_p1 := (env_vol = "00001");
       is_top_m1 := (env_vol = "11110");
@@ -504,6 +523,7 @@ begin
           end if;
         end if;
       end if;
+    end if;
     end if;
   end process;
 

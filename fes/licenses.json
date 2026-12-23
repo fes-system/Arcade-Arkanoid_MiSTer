@@ -1,0 +1,160 @@
+{
+  "expression": "BSD-3-Clause AND GPL-3.0-or-later AND MIT",
+  "files": [
+    {
+      "basis": "header",
+      "copyright": [
+        "Copyright (C) 2018 Sorgelig",
+        "Copyright (C) 2018, 2022 Ace, Enforcer, Ash Evans (aka ElectronAsh/OzOnE)"
+      ],
+      "license": "MIT",
+      "path": "Arcade-Arkanoid.sv"
+    },
+    {
+      "basis": "header",
+      "copyright": [
+        "Copyright (C) 2018, 2022 Ace, Enforcer, Ash Evans (aka ElectronAsh/OzOnE)"
+      ],
+      "license": "MIT",
+      "path": "rtl/Arkanoid.sv"
+    },
+    {
+      "basis": "header",
+      "copyright": [
+        "Copyright (c) 2018 Sorgelig",
+        "Copyright (c) 2001-2002 Daniel Wallner (jesus@opencores.org)"
+      ],
+      "license": "BSD-3-Clause",
+      "path": "rtl/cpu/T80/T80.vhd"
+    },
+    {
+      "basis": "header",
+      "copyright": [
+        "Copyright (c) 2018 Sorgelig",
+        "Copyright (c) 2001-2002 Daniel Wallner (jesus@opencores.org)"
+      ],
+      "license": "BSD-3-Clause",
+      "path": "rtl/cpu/T80/T80_ALU.vhd"
+    },
+    {
+      "basis": "header",
+      "copyright": [
+        "Copyright (c) 2018 Sorgelig",
+        "Copyright (c) 2001-2002 Daniel Wallner (jesus@opencores.org)"
+      ],
+      "license": "BSD-3-Clause",
+      "path": "rtl/cpu/T80/T80_MCode.vhd"
+    },
+    {
+      "basis": "header",
+      "copyright": [
+        "Copyright (c) 2018 Sorgelig",
+        "Copyright (c) 2001-2002 Daniel Wallner (jesus@opencores.org)"
+      ],
+      "license": "BSD-3-Clause",
+      "path": "rtl/cpu/T80/T80_Pack.vhd"
+    },
+    {
+      "basis": "header",
+      "copyright": [
+        "Copyright (c) 2018 Sorgelig",
+        "Copyright (c) 2002 Daniel Wallner (jesus@opencores.org)"
+      ],
+      "license": "BSD-3-Clause",
+      "path": "rtl/cpu/T80/T80_Reg.vhd"
+    },
+    {
+      "basis": "header",
+      "copyright": [
+        "Copyright (c) 2001-2002 Daniel Wallner (jesus@opencores.org)"
+      ],
+      "license": "BSD-3-Clause",
+      "path": "rtl/cpu/T80/T80s.vhd"
+    },
+    {
+      "basis": "header",
+      "copyright": [
+        "Copyright (C) 2019 Ace"
+      ],
+      "license": "MIT",
+      "path": "rtl/custom/mb112s146.sv"
+    },
+    {
+      "basis": "header",
+      "copyright": [
+        "Copyright (c) 2021 Alan Steremberg",
+        "Copyright (c) 2021 Jim Gregory"
+      ],
+      "license": "GPL-3.0-or-later",
+      "path": "rtl/hiscore.v"
+    },
+    {
+      "basis": "header",
+      "copyright": [
+        "Copyright (c) 2021 Jim Gregory"
+      ],
+      "license": "GPL-3.0-or-later",
+      "path": "rtl/pause.v"
+    },
+    {
+      "basis": "header",
+      "copyright": [],
+      "license": "GPL-3.0-or-later",
+      "path": "rtl/ram_rom/dpram_dc.sv"
+    },
+    {
+      "basis": "header",
+      "copyright": [
+        "Copyright (C) 2019 Kitrinx (aka Rysha)"
+      ],
+      "license": "MIT",
+      "path": "rtl/ram_rom/rom_loader.sv"
+    },
+    {
+      "basis": "header",
+      "copyright": [],
+      "license": "GPL-3.0-or-later",
+      "path": "rtl/ram_rom/spram.sv"
+    },
+    {
+      "basis": "header",
+      "copyright": [],
+      "license": "BSD-3-Clause",
+      "path": "rtl/sound/YM2149/vol_table.vhd"
+    },
+    {
+      "basis": "header",
+      "copyright": [
+        "Copyright (c) MikeJ - Jan 2005"
+      ],
+      "license": "BSD-3-Clause",
+      "path": "rtl/sound/YM2149/ym2149.vhd"
+    },
+    {
+      "basis": "header",
+      "copyright": [
+        "Copyright (c) 2019 Gregory Hogan (Soltan_G42)"
+      ],
+      "license": "MIT",
+      "path": "rtl/sound/filter/arkanoid_lpf.v"
+    },
+    {
+      "basis": "header",
+      "copyright": [
+        "Copyright (c) 2019 Gregory Hogan (Soltan_G42)"
+      ],
+      "license": "MIT",
+      "path": "rtl/sound/filter/audio_iir_filter.v"
+    },
+    {
+      "basis": "header",
+      "copyright": [],
+      "license": "GPL-3.0-or-later",
+      "path": "rtl/sound/filter/jt49_dcrm2.v"
+    }
+  ],
+  "format": 1,
+  "problems": [],
+  "project": "Arcade-Arkanoid",
+  "root_licence_files": []
+}

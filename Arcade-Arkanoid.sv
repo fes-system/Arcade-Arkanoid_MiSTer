@@ -29,160 +29,29 @@
 
 module emu
 (
-	//Master input clock
-	input         CLK_50M,
-
-	//Async reset from top-level module.
-	//Can be used as initial reset.
-	input         RESET,
-
-	//Must be passed to hps_io module
-	inout  [48:0] HPS_BUS,
-
-	//Base video clock. Usually equals to CLK_SYS.
-	output        CLK_VIDEO,
-
-	//Multiple resolutions are supported using different CE_PIXEL rates.
-	//Must be based on CLK_VIDEO
-	output        CE_PIXEL,
-
-	//Video aspect ratio for HDMI. Most retro systems have ratio 4:3.
-	//if VIDEO_ARX[12] or VIDEO_ARY[12] is set then [11:0] contains scaled size instead of aspect ratio.
-	output [12:0] VIDEO_ARX,
-	output [12:0] VIDEO_ARY,
-
-	output  [7:0] VGA_R,
-	output  [7:0] VGA_G,
-	output  [7:0] VGA_B,
-	output        VGA_HS,
-	output        VGA_VS,
-	output        VGA_DE,    // = ~(VBlank | HBlank)
-	output        VGA_F1,
-	output [1:0]  VGA_SL,
-	output        VGA_SCALER, // Force VGA scaler
-	output        VGA_DISABLE, // analog out is off
-
-	input  [11:0] HDMI_WIDTH,
-	input  [11:0] HDMI_HEIGHT,
-	output        HDMI_FREEZE,
-	output        HDMI_BLACKOUT,
-	output        HDMI_BOB_DEINT,
-
-`ifdef MISTER_FB
-	// Use framebuffer in DDRAM
-	// FB_FORMAT:
-	//    [2:0] : 011=8bpp(palette) 100=16bpp 101=24bpp 110=32bpp
-	//    [3]   : 0=16bits 565 1=16bits 1555
-	//    [4]   : 0=RGB  1=BGR (for 16/24/32 modes)
-	//
-	// FB_STRIDE either 0 (rounded to 256 bytes) or multiple of pixel size (in bytes)
-	output        FB_EN,
-	output  [4:0] FB_FORMAT,
-	output [11:0] FB_WIDTH,
-	output [11:0] FB_HEIGHT,
-	output [31:0] FB_BASE,
-	output [13:0] FB_STRIDE,
-	input         FB_VBL,
-	input         FB_LL,
-	output        FB_FORCE_BLANK,
-
-`ifdef MISTER_FB_PALETTE
-	// Palette control for 8bit modes.
-	// Ignored for other video modes.
-	output        FB_PAL_CLK,
-	output  [7:0] FB_PAL_ADDR,
-	output [23:0] FB_PAL_DOUT,
-	input  [23:0] FB_PAL_DIN,
-	output        FB_PAL_WR,
-`endif
-`endif
-
-	output        LED_USER,  // 1 - ON, 0 - OFF.
-
-	// b[1]: 0 - LED status is system status OR'd with b[0]
-	//       1 - LED status is controled solely by b[0]
-	// hint: supply 2'b00 to let the system control the LED.
-	output  [1:0] LED_POWER,
-	output  [1:0] LED_DISK,
-
-	// I/O board button press simulation (active high)
-	// b[1]: user button
-	// b[0]: osd button
-	output  [1:0] BUTTONS,
-
-	input         CLK_AUDIO, // 24.576 MHz
-	output [15:0] AUDIO_L,
-	output [15:0] AUDIO_R,
-	output        AUDIO_S,   // 1 - signed audio samples, 0 - unsigned
-	output  [1:0] AUDIO_MIX, // 0 - no mix, 1 - 25%, 2 - 50%, 3 - 100% (mono)
-
-	//ADC
-	inout   [3:0] ADC_BUS,
-
-	//SD-SPI
-	output        SD_SCK,
-	output        SD_MOSI,
-	input         SD_MISO,
-	output        SD_CS,
-	input         SD_CD,
-
-	//High latency DDR3 RAM interface
-	//Use for non-critical time purposes
-	output        DDRAM_CLK,
-	input         DDRAM_BUSY,
-	output  [7:0] DDRAM_BURSTCNT,
-	output [28:0] DDRAM_ADDR,
-	input  [63:0] DDRAM_DOUT,
-	input         DDRAM_DOUT_READY,
-	output        DDRAM_RD,
-	output [63:0] DDRAM_DIN,
-	output  [7:0] DDRAM_BE,
-	output        DDRAM_WE,
-
-	//SDRAM interface with lower latency
-	output        SDRAM_CLK,
-	output        SDRAM_CKE,
-	output [12:0] SDRAM_A,
-	output  [1:0] SDRAM_BA,
-	inout  [15:0] SDRAM_DQ,
-	output        SDRAM_DQML,
-	output        SDRAM_DQMH,
-	output        SDRAM_nCS,
-	output        SDRAM_nCAS,
-	output        SDRAM_nRAS,
-	output        SDRAM_nWE,
-
-`ifdef MISTER_DUAL_SDRAM
-	//Secondary SDRAM
-	//Set all output SDRAM_* signals to Z ASAP if SDRAM2_EN is 0
-	input         SDRAM2_EN,
-	output        SDRAM2_CLK,
-	output [12:0] SDRAM2_A,
-	output  [1:0] SDRAM2_BA,
-	inout  [15:0] SDRAM2_DQ,
-	output        SDRAM2_nCS,
-	output        SDRAM2_nCAS,
-	output        SDRAM2_nRAS,
-	output        SDRAM2_nWE,
-`endif
-
-	input         UART_CTS,
-	output        UART_RTS,
-	input         UART_RXD,
-	output        UART_TXD,
-	output        UART_DTR,
-	input         UART_DSR,
-
-	// Open-drain User port.
-	// 0 - D+/RX
-	// 1 - D-/TX
-	// 2..6 - USR2..USR6
-	// Set USER_OUT to 1 to read from USER_IN.
-	input   [6:0] USER_IN,
-	output  [6:0] USER_OUT,
-
-	input         OSD_STATUS
+	// FES: the port list is the shell's, as in newer upstream cores.
+	`include "sys/emu_ports.vh"
 );
+
+// FES: declared here, before their first use. Quartus Pro keeps the one-bit
+// implicit net of a name used first and drops a later declaration's connection.
+reg use_io = 0;
+wire        ioctl_download;
+wire [127:0] status;
+wire CLK_48M;
+wire hs_configured;
+wire m_fast;
+wire m_right;
+wire m_left;
+wire [7:0] r;
+wire [7:0] g;
+wire [7:0] b;
+wire hs_pause;
+wire video_rotated;
+wire [15:0]hs_address;
+wire [7:0] hs_data_out;
+wire [7:0] hs_data_in;
+wire hs_write_enable;
 
 assign ADC_BUS  = 'Z;
 assign USER_OUT = '1;
@@ -225,7 +94,6 @@ parameter CONF_STR = {
 	"-;",
 	"H2OR,Autosave Hiscores,Off,On;",
 	"-;",
-	"OL,Game Speed,Native,60Hz Adjust;",
 	"P1,Video Options;",
 	"P1ODE,Aspect Ratio,Original,Full screen,[ARC1],[ARC2];",
 	"P1OC,Orientation,Vert,Horz;",
@@ -252,11 +120,9 @@ parameter CONF_STR = {
 
 wire         forced_scandoubler;
 wire   [1:0] buttons;
-wire [127:0] status;
 wire  [10:0] ps2_key;
 wire  [24:0] ps2_mouse;
 
-wire        ioctl_download;
 wire        ioctl_upload;
 wire        ioctl_upload_req;
 wire  [7:0] ioctl_index;
@@ -310,7 +176,6 @@ hps_io #(.CONF_STR(CONF_STR)) hps_io
 
 ////////////////////   CLOCKS   ///////////////////
 
-wire CLK_48M;
 wire locked;
 
 pll pll
@@ -318,69 +183,11 @@ pll pll
 	.refclk(CLK_50M),
 	.rst(0),
 	.outclk_0(CLK_48M),
-	.reconfig_to_pll(reconfig_to_pll),
-	.reconfig_from_pll(reconfig_from_pll),
 	.locked(locked)
 );
 
-wire [63:0] reconfig_to_pll;
-wire [63:0] reconfig_from_pll;
-wire        cfg_waitrequest;
-reg         cfg_write;
-reg   [5:0] cfg_address;
-reg  [31:0] cfg_data;
-
-//Reconfigure PLL to apply an ~1.4% overclock to Arkanoid to bring video timings in spec for 60Hz VSync
-pll_cfg pll_cfg
-(
-	.mgmt_clk(CLK_50M),
-	.mgmt_reset(0),
-	.mgmt_waitrequest(cfg_waitrequest),
-	.mgmt_read(0),
-	.mgmt_readdata(),
-	.mgmt_write(cfg_write),
-	.mgmt_address(cfg_address),
-	.mgmt_writedata(cfg_data),
-	.reconfig_to_pll(reconfig_to_pll),
-	.reconfig_from_pll(reconfig_from_pll)
-);
-
-always @(posedge CLK_50M) begin
-	reg overclock = 0, overclock2 = 0;
-	reg [2:0] state = 0;
-	reg overclock_r;
-
-	overclock <= status[21];
-	overclock2 <= overclock;
-
-	cfg_write <= 0;
-	if(overclock2 == overclock && overclock2 != overclock_r) begin
-		state <= 1;
-		overclock_r <= overclock2;
-	end
-
-	if(!cfg_waitrequest) begin
-		if(state)
-			state <= state + 3'd1;
-		case(state)
-			1: begin
-				cfg_address <= 0;
-				cfg_data <= 0;
-				cfg_write <= 1;
-			end
-			5: begin
-				cfg_address <= 7;
-				cfg_data <= overclock_r ? 3218820204 : 2748778984;
-				cfg_write <= 1;
-			end
-			7: begin
-				cfg_address <= 2;
-				cfg_data <= 0;
-				cfg_write <= 1;
-			end
-		endcase
-	end
-end
+// FES: upstream retunes the PLL here for its "60Hz Adjust" option. FES shows
+// the native rate, so the option and the retuning are left out.
 
 wire reset = RESET | status[0] | buttons[1];
 
@@ -389,20 +196,23 @@ wire reset = RESET | status[0] | buttons[1];
 reg [1:0] spinner_encoder = 2'b11; //spinner encoder is a standard AB type encoder.  as it spins with will use the pattern 00, 01, 11, 10 and repeat.  when it spins the other way the pattern is reversed.
 
 wire [11:0] spres = 12'd2<<(status[19:18] - !m_fast + 1'd1);
-reg use_io = 0; // 1 - use encoder on USER_IN[1:0] pins
+// 1 - use encoder on USER_IN[1:0] pins
+
+// FES: declared here, as Quartus Pro applies the initial value of a variable
+// declared inside an always block on every clock.
+reg [11:0] position = 0;
+reg        use_sp = 0;
+reg  [1:0] old_emu_sp = 0;
+reg  [1:0] new_emu_sp = 0;
+reg  [1:0] old_sp = 0;
+reg  [1:0] new_sp = 0;
 
 always @(posedge CLK_48M) begin
 	reg [15:0] spin_counter;
 	reg        old_state;
 	reg  [1:0] old_io;
-	reg [11:0] position = 0;
 	reg  [2:0] ce_6m;
 	reg [11:0] div_4k;
-	reg        use_sp = 0;
-	reg  [1:0] old_emu_sp = 0;
-	reg  [1:0] new_emu_sp = 0;
-	reg  [1:0] old_sp = 0;
-	reg  [1:0] new_sp = 0;
 
 	new_emu_sp <= {m_right,m_left};
 	new_sp <= {sp1[8],sp0[8]};
@@ -558,13 +368,13 @@ end
 //////////////////  Arcade Buttons/Interfaces   ///////////////////////////
 
 wire m_fire   = btn_fire     | joy[4] | |ps2_mouse[1:0] | (use_io & ~USER_IN[3]);
-wire m_fast   = btn_fast     | joy[5];
+assign m_fast = btn_fast     | joy[5];
 wire m_start1 = btn_1p_start | joy[6];
 wire m_start2 = btn_2p_start | joy[8];
 wire m_coin1  = btn_coin1    | joy[7];
 wire m_coin2  = btn_coin2;
-wire m_left   = btn_left     | joy[1];
-wire m_right  = btn_right    | joy[0];
+assign m_left = btn_left     | joy[1];
+assign m_right = btn_right    | joy[0];
 wire m_pause  = btn_pause    | joy[9];
 
 // PAUSE SYSTEM
@@ -622,16 +432,16 @@ wire [3:0] r_out, g_out, b_out;
 
 //Adjust the color tones based on the measured outputs of the weighted resistor DAC
 //on the PCB
-wire [7:0] arkanoid_color[16] =
+localparam logic [7:0] arkanoid_color[16] = // FES: a constant, not a net array
 '{
 	8'd0,   8'd14,  8'd31,  8'd46,
 	8'd67,  8'd81,  8'd98,  8'd113,
 	8'd143, 8'd157, 8'd174, 8'd188,
 	8'd209, 8'd223, 8'd241, 8'd255
 };
-wire [7:0] r = arkanoid_color[r_out];
-wire [7:0] g = arkanoid_color[g_out];
-wire [7:0] b = arkanoid_color[b_out];
+assign r = arkanoid_color[r_out];
+assign g = arkanoid_color[g_out];
+assign b = arkanoid_color[b_out];
 
 reg ce_pix;
 always @(posedge CLK_48M) begin
@@ -644,7 +454,6 @@ end
 wire rotate_ccw = 0;
 wire no_rotate = status[12] | direct_video;
 wire flip = video_rotated;
-wire video_rotated;
 screen_rotate screen_rotate(.*);
 
 arcade_video #(256, 24) arcade_video
@@ -700,7 +509,6 @@ Arkanoid Arkanoid_inst
 	
 	.ym2149_clk_div(status[11]),                      //Easter egg - controls the YM2149 clock divider for bootlegs with overclocked AY-3-8910s (default on)
 	.vol_boost(status[10]),                           //Audio volume boost option
-	.overclock(status[21]),                           //Flag to signal that Arkanoid has been overclocked to normalize video timings in order to maintain consistent sound pitch
 
 	.ioctl_addr(ioctl_addr),
 	.ioctl_wr(ioctl_wr && !ioctl_index),
@@ -716,14 +524,8 @@ Arkanoid Arkanoid_inst
 
 // HISCORE SYSTEM
 // --------------
-wire [15:0]hs_address;
-wire [7:0] hs_data_in;
-wire [7:0] hs_data_out;
-wire hs_write_enable;
 wire hs_access_read;
 wire hs_access_write;
-wire hs_pause;
-wire hs_configured;
 
 hiscore #(
 	.HS_ADDRESSWIDTH(16),

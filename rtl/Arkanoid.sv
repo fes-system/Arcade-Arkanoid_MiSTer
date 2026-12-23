@@ -39,10 +39,6 @@ module Arkanoid
 	input                ym2149_clk_div,
 	input                vol_boost,
 	
-	//This input serves to select different methods of acheiving 3MHz for the YM2149 depending on whether Arkanoid runs with
-	//original or overclocked timings to normalize sync frequencies
-	input                overclock,
-	
 	output signed [15:0] sound,
 	
 	//Screen centering (alters HSync and VSync timing to reposition the video output)
@@ -65,6 +61,37 @@ module Arkanoid
 	output         [7:0] hs_data_out,
 	input                hs_write
 );
+
+// FES: declared here, before their first use. Quartus Pro keeps the one-bit
+// implicit net of a name used first and drops a later declaration's connection.
+reg [8:0] h_cnt = 9'd0;
+reg [8:0] v_cnt = 9'd0;
+reg n_vblank;
+wire spin_cnt_clk;
+wire z80_n_reset;
+wire z80_n_wait;
+reg z80_n_int = 1;
+wire [7:0] z80_Din;
+wire [7:0] eprom1_D;
+wire [7:0] eprom2_D;
+wire ym2149_bdir;
+wire ym2149_bc1;
+wire [7:0] ym2149_data;
+wire vram_oe;
+wire vram_rd;
+wire [15:0] vram_D;
+wire [7:0] buttons2;
+wire [7:0] buttons1;
+reg [7:0] spinner_D = 8'd0;
+wire eprom2_A14;
+wire [14:0] gfxrom_A;
+wire shift_ld;
+wire sprite_pixel1;
+wire sprite_pixel2;
+wire sprite_pixel3;
+wire eprom3_shift, eprom4_shift;
+wire eprom5_shift;
+wire [9:0] sound_raw;
 
 //------------------------------------------------- MiSTer data write selector -------------------------------------------------//
 
@@ -110,17 +137,6 @@ wire cen_6m = !div[2:0];
 wire n_cen_6m = div[2:0] == 3'b100;
 wire n_cen_3m = div[3:0] == 4'b1000;
 wire dcrm_cen = !div;
-
-//Generate 3MHz clock enable for YM2149 to maintain consistent sound pitch when overclocked to normalize video timings
-//(uses Jotego's fractional clock divider from JTFRAME)
-wire n_cen_3m_adjust;
-jtframe_frac_cen sound_cen
-(
-	.clk(clk_48m),
-	.n(10'd31),
-	.m(10'd502),
-	.cenb({1'bZ, n_cen_3m_adjust})
-);
 
 //Edge detection for signals other than clocks used to latch data
 reg old_hcnt0, old_hcnt2, old_hcnt3, old_vcnt4, old_nvblank, old_spinner_clk;
@@ -169,7 +185,7 @@ wire cs_mainlatch = (~z80_n_wr & z80_A[15:12] == 4'b1101 & z80_A[4:3] == 2'b01);
 wire cs_vram_l = h_cnt[0] ? 1'b1 : (z80_A[15:12] == 4'b1110 & ~z80_A[0] & ~z80_n_mreq);
 wire cs_vram_h = h_cnt[0] ? 1'b1 : (z80_A[15:12] == 4'b1110 & z80_A[0] & ~z80_n_mreq);
 //Multiplex data inputs to Z80
-wire [7:0] z80_Din = cs_rom1                                ? eprom1_D:
+assign z80_Din = cs_rom1                                ? eprom1_D:
                      cs_rom2                                ? eprom2_D:
                      (cs_z80_ram & ~z80_n_rd)               ? z80_ram_D:
                      (~ym2149_bdir & z80_A[0] & ym2149_bc1) ? ym2149_data:
@@ -182,7 +198,6 @@ wire [7:0] z80_Din = cs_rom1                                ? eprom1_D:
 
 //Game ROMs
 //ROM 1/2
-wire [7:0] eprom1_D;
 eprom_1 IC17
 (
 	.ADDR(z80_A[14:0]),
@@ -195,7 +210,6 @@ eprom_1 IC17
 	.WR(ioctl_wr)
 );
 //ROM 2/2
-wire [7:0] eprom2_D;
 eprom_2 IC16
 (
 	.ADDR({eprom2_A14, z80_A[13:0]}),
@@ -209,7 +223,7 @@ eprom_2 IC16
 );
 
 //Z80 work RAM
-dpram_dc #(.widthad_a(11)) IC15
+dpram_dc_2w #(.widthad_a(11)) IC15 //FES: written from both ports
 (
 	.clock_a(clk_48m),
 	.address_a(z80_A[10:0]),
@@ -235,10 +249,9 @@ always_ff @(posedge clk_48m) begin
 end
 
 //AND the reset input to the Z80 with the watchdog output
-wire z80_n_reset = reset & ~watchdog_timer[7];
+assign z80_n_reset = reset & ~watchdog_timer[7];
 
 //Generate Z80 IRQ on the rising edge of the active-low VBlank
-reg z80_n_int = 1;
 always_ff @(posedge clk_48m) begin
 	if(!z80_n_iorq)
 		z80_n_int <= 1;
@@ -258,7 +271,7 @@ always_ff @(posedge clk_48m) begin
 		wait_clear <= ~n_wait;
 	end
 end
-wire z80_n_wait = (~(z80_A[15:12] == 4'b1110 & ~z80_n_mreq) | ~h_cnt[0]) & n_wait;
+assign z80_n_wait = (~(z80_A[15:12] == 4'b1110 & ~z80_n_mreq) | ~h_cnt[0]) & n_wait;
 
 //Main latch
 reg vflip, hflip, spinner_sel, mcu_sel, prom_bank, gfxrom_bank, eprom2_bank;
@@ -283,7 +296,7 @@ always_ff @(posedge clk_48m) begin
 	end
 end
 assign gfxrom_A[14] = gfxrom_bank;
-wire eprom2_A14 = eprom2_bank;
+assign eprom2_A14 = eprom2_bank;
 
 //------------------------------------------------------------ MCUs ------------------------------------------------------------//
 
@@ -297,8 +310,8 @@ wire mcu_data_latch = (z80_A[15:12] == 4'b1101 & z80_A[4:3] == 2'b11 & ~z80_n_wr
 wire [7:0] dipsw = {dip_sw[0], dip_sw[1], dip_sw[2], dip_sw[3], dip_sw[4], dip_sw[5], dip_sw[6], dip_sw[7]};
 
 //Group and multiplex button inputs
-wire [7:0] buttons1 = {5'b11111, btn_shot, 1'b1, btn_shot};
-wire [7:0] buttons2 = z80_A[2] ? {2'b01, coin2, coin1, tilt, btn_service, btn_2p_start, btn_1p_start} : 8'hFF;
+assign buttons1 = {5'b11111, btn_shot, 1'b1, btn_shot};
+assign buttons2 = z80_A[2] ? {2'b01, coin2, coin1, tilt, btn_service, btn_2p_start, btn_1p_start} : 8'hFF;
 
 //Invert spinner inputs
 wire [1:0] n_spinner1 = {~spinner[1], ~spinner[0]};
@@ -306,7 +319,7 @@ wire [1:0] n_spinner2 = {~spinner[1], ~spinner[0]};
 
 //Select which spinner inputs to send to the spinner input counters
 wire spin_cnt_u_d = spinner_sel ? n_spinner1[1] : n_spinner2[1];
-wire spin_cnt_clk = spinner_sel ? n_spinner2[0] : n_spinner1[0];
+assign spin_cnt_clk = spinner_sel ? n_spinner2[0] : n_spinner1[0];
 
 //Spinner input counters
 wire spin_cnt_en = (z80_A[2] | ~cs_buttons2);
@@ -319,7 +332,6 @@ end
 
 //Latch spinner counter values to the Z80 on the rising edge of horizontal counter bit 0 - this is normally done through the MCU,
 //though bootlegs without an MCU directly latch the spinner counters to the Z80 as a workaround
-reg [7:0] spinner_D = 8'd0;
 always_ff @(posedge clk_48m) begin
 	if(!old_hcnt0 && h_cnt[0])
 		spinner_D <= spin_cnt;
@@ -327,9 +339,6 @@ end
 
 //-------------------------------------------------------- Video timing --------------------------------------------------------//
 
-//Arkanoid's horizontal and vertical counters are 9 bits wide - delcare them here
-reg [8:0] h_cnt = 9'd0;
-reg [8:0] v_cnt = 9'd0;
 
 //Define the range of values the vertical counter will count between based on the additional vertical center signal
 //Shift the screen up by 1 line when horizontal centering shifts the screen left
@@ -380,15 +389,14 @@ wire [10:0] vram_A = !h_cnt[0] ? z80_A[11:1]:
 
 //Multiplex VRAM write, output and chip enable signals based on the state of horizontal counter bit 0
 wire vram_we = n_cen_6m & (h_cnt[0] ? 1'b0 : z80_n_rd);
-wire vram_oe = h_cnt[0] ? 1'b1 : ~z80_n_rd;
+assign vram_oe = h_cnt[0] ? 1'b1 : ~z80_n_rd;
 
 //Generate active-high VRAM read enable
-wire vram_rd = ~z80_n_rd & (z80_A[15:12] == 4'b1110 & ~z80_n_mreq);
+assign vram_rd = ~z80_n_rd & (z80_A[15:12] == 4'b1110 & ~z80_n_mreq);
 
 //VRAM
 //Upper 8 bits
-wire [15:0] vram_D;
-dpram_dc #(.widthad_a(11)) IC57
+dpram_dc_2w #(.widthad_a(11)) IC57 //FES: written from both ports
 (
 	.clock_a(clk_48m),
 	.address_a(vram_A),
@@ -403,7 +411,7 @@ dpram_dc #(.widthad_a(11)) IC57
 	.wren_b(hs_write & hs_cs_vram_l)
 );
 //Lower 8 bits
-dpram_dc #(.widthad_a(11)) IC58
+dpram_dc_2w #(.widthad_a(11)) IC58 //FES: written from both ports
 (
 	.clock_a(clk_48m),
 	.address_a(vram_A),
@@ -481,9 +489,9 @@ always_ff @(posedge clk_48m) begin
 	if(old_hcnt2 && !h_cnt[2])
 		sprite_pixel <= ~n_inre;
 end
-wire sprite_pixel1 = sprite_pixel & eprom3_shift;
-wire sprite_pixel2 = sprite_pixel & eprom5_shift;
-wire sprite_pixel3 = sprite_pixel & eprom4_shift;
+assign sprite_pixel1 = sprite_pixel & eprom3_shift;
+assign sprite_pixel2 = sprite_pixel & eprom5_shift;
+assign sprite_pixel3 = sprite_pixel & eprom4_shift;
 
 //Assign sprite RAM data input
 wire [7:0] spriteram_Din = {sprites_D[0], sprites_D[3:1], sprites_D[4], sprite_pixel2, sprite_pixel3, sprite_pixel1};
@@ -503,7 +511,6 @@ spram #(8, 9) IC51
 
 //Latch data from VRAM to be used as addresses for the graphics ROMs on the falling edge of horizontal counter bit 0 and
 //multiplex based on horizontal counter bit 8
-wire [14:0] gfxrom_A;
 reg [13:0] gfx_address = 14'd0;
 always_ff @(posedge clk_48m) begin
 	if(old_hcnt0 && !h_cnt[0]) begin
@@ -558,9 +565,10 @@ eprom_5 IC62
 
 //Fujitsu MB112S146 - Custom bit shifter used by Arkanoid to left/right shift graphics data from the graphics ROMs
 //Instantiate two instances of this chip to shift graphics data from the 3 graphics ROMs
-wire shift_ld = ~(&h_cnt[2:0]);
+assign shift_ld = ~(&h_cnt[2:0]);
 wire flip_sel = hflip & h256;
-wire eprom5_shift;
+// FES: named, as Quartus Pro does not take a constant on an output port.
+wire shift_unused;
 mb112s146 IC77
 (
 	.clk(clk_48m),
@@ -571,9 +579,8 @@ mb112s146 IC77
 	.s_in(2'b00),
 	.d2_in(8'h00), //This shift register is unused, pull inputs low
 	.d1_in(eprom5_D),
-	.shift_out({1'bZ, eprom5_shift}) //Shift register 1 unused
+	.shift_out({shift_unused, eprom5_shift}) //Shift register 1 unused
 );
-wire eprom3_shift, eprom4_shift;
 mb112s146 IC78
 (
 	.clk(clk_48m),
@@ -600,16 +607,15 @@ end
 //--------------------------------------------------------- Sound chips --------------------------------------------------------//
 
 //Generate BDIR and BCI inputs for YM2149
-wire ym2149_bdir = (~z80_n_wr & cs_ym2149);
-wire ym2149_bc1 = (~z80_n_rd & cs_ym2149);
+assign ym2149_bdir = (~z80_n_wr & cs_ym2149);
+assign ym2149_bc1 = (~z80_n_rd & cs_ym2149);
 
-//Select whether to use a fractional or integer clock divider for the YM2149 to maintain consistent sound pitch at both original
-//and overclocked timings
-wire cen_sound = overclock ? n_cen_3m_adjust : n_cen_3m;
+// FES: upstream picks between two dividers here for its "60Hz Adjust" option,
+// which this port leaves out.
+wire cen_sound = n_cen_3m;
 
 //Sound chip - Yamaha YM2149 (implementation by MikeJ)
 //Implements volume table to simulate mixing of the three analog outputs directly at the chip as per the original Arkanoid PCB
-wire [7:0] ym2149_data;
 ym2149 IC2
 (
 	.I_DA(z80_Dout),
@@ -684,7 +690,6 @@ color_prom_3 IC22
 
 //Generate active-low VBlank (this VBlank is imperfect - use as part of the video output logic to recreate the 1-pixel upward
 //vertical shift on the last 10 vertical lines on the right side of the screen)
-reg n_vblank;
 always_ff @(posedge clk_48m) begin
 	if(!old_vcnt4 && v_cnt[4])
 		n_vblank <= ~(&v_cnt[7:5]);
@@ -719,7 +724,6 @@ assign video_hblank = (h_cnt > 137 && h_cnt < 266);
 //----------------------------------------------------- Final audio output -----------------------------------------------------//
 
 //Remove DC offset from audio output (uses jt49_dcrm2 from JT49 by Jotego)
-wire [9:0] sound_raw;
 
 wire signed [15:0] sound_dcrm;
 jt49_dcrm2 #(16) dcrm
@@ -742,6 +746,10 @@ arkanoid_lpf lpf
 );
 
 //Apply gain to final audio output (mute when the game is paused)
-assign sound = pause ? 16'd0 : vol_boost ? (sound_filtered <<< 16'd5) : (sound_filtered <<< 16'd4);
+//FES: registered, because the pause signal carries the shell's reset, which must end on a register in the core
+reg signed [15:0] sound_out = 16'd0;
+always_ff @(posedge clk_48m)
+	sound_out <= pause ? 16'd0 : vol_boost ? (sound_filtered <<< 16'd5) : (sound_filtered <<< 16'd4);
+assign sound = sound_out;
 
 endmodule
