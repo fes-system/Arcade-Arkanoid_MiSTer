@@ -746,6 +746,10 @@ arkanoid_lpf lpf
 );
 
 //Apply gain to final audio output (mute when the game is paused)
-assign sound = pause ? 16'd0 : vol_boost ? (sound_filtered <<< 16'd5) : (sound_filtered <<< 16'd4);
+//FES: registered, because the pause signal carries the shell's reset, which must end on a register in the core
+reg signed [15:0] sound_out = 16'd0;
+always_ff @(posedge clk_48m)
+	sound_out <= pause ? 16'd0 : vol_boost ? (sound_filtered <<< 16'd5) : (sound_filtered <<< 16'd4);
+assign sound = sound_out;
 
 endmodule

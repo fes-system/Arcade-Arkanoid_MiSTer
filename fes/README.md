@@ -23,6 +23,8 @@ an upstream file is marked `FES:` with its reason.
   loads the envelope asynchronously, neither of which can be timed. A write to
   the envelope shape register now starts the envelope from the shape written,
   as the chip does. Upstream starts it from the shape before the write.
+- `rtl/Arkanoid.sv` registers its sound output. The pause mute carries the
+  shell's reset, which otherwise runs into the shell's own sound registers.
 - The "60Hz Adjust" option is gone, with its PLL retuning. It sped the game up
   by 1.4% for screens that need exactly 60 Hz. FES shows the native rate.
   `rtl/jtframe_frac_cen.v` served only that option and is removed.
