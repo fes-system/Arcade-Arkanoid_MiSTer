@@ -1,3 +1,19 @@
+**This is the [FES](https://github.com/fes-system/fes) version, for the DE25-Nano.** It builds the arcade game Arkanoid as `mister.arkanoid`, from [MiSTer-devel/Arcade-Arkanoid_MiSTer](https://github.com/MiSTer-devel/Arcade-Arkanoid_MiSTer). The work is on the `fes` branch.
+
+What FES changed:
+
+- The paddle moves with the pad's left and right, faster with the second button. There is no mouse or spinner support yet.
+- The RAMs and the sound chip's volume table are replaced. Upstream's carry no licence.
+- The sound chip's registers run on the system clock, and a new envelope starts from the shape just written, as on the real chip.
+- The game runs at its own speed: the "60Hz Adjust" option is gone.
+- High scores are not saved. The game ROMs are not in this repository: you supply your own MAME set.
+
+Every change, with its reason, is in [fes/README.md](fes/README.md). Games tested on FES are listed at [fes-system.org](https://fes-system.org/cores/).
+
+The rest of this page is upstream's and describes the MiSTer build. Its installation steps and some of its features don't apply to FES.
+
+---
+
 # Arkanoid for [MiSTer](https://github.com/MiSTer-devel/Main_MiSTer/wiki)
 An FPGA implementation of Arkanoid by Ace, ElectronAsh, Enforcer, Sorgelig, Kitrinx and JimmyStones
 
